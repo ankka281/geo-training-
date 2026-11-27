@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Гео-тренер</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#1b2733;--mut:#6b7a8a;--line:#dbe3ec;--land:#c6d9bd;--sea:#cfe6f7;--dot:#4f6f8c;--L:78%;--hot:#e5484d;--acc:#2f6fed;--ok:#2e9e5b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--L:34%;--bg:#0e151d;--card:#18222d;--ink:#e8eef5;--mut:#8fa0b2;--line:#2a3745;--land:#3b5340;--sea:#12263a;--dot:#9bb6d1;--acc:#6d9bff}}
+:root[data-theme="dark"]{--L:34%;--bg:#0e151d;--card:#18222d;--ink:#e8eef5;--mut:#8fa0b2;--line:#2a3745;--land:#3b5340;--sea:#12263a;--dot:#9bb6d1;--acc:#6d9bff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:520px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 10px}
+.top{display:flex;gap:8px;margin-bottom:10px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;flex:1;text-align:center;font-weight:600}
+.chip small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.pills{display:flex;gap:6px;margin:8px 0 12px}
+.pill{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}
+.pill.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;color:var(--ink);font-size:15px}
+.cat b{display:block;margin:2px 0 6px}.cat .e{font-size:24px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.cat small{color:var(--mut)}
+.mapbox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin:10px 0}
+.mapbox svg{display:block;width:100%;max-height:44vh;background:var(--sea)}
+.rose{position:absolute;top:6px;right:8px;background:var(--card);border-radius:8px;padding:2px 7px;font-size:12px;font-weight:700;opacity:.9}
+.q{font-size:19px;font-weight:700;margin:6px 0 10px}
+.opt{display:block;width:100%;margin:0 0 8px;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;text-align:left}
+.opt.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.opt.bad{background:var(--hot);color:#fff;border-color:var(--hot)}
+input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;margin-bottom:8px}
+.go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:16px;font-weight:700}
+.x{background:none;border:0;color:var(--mut);font-size:20px;padding:4px 8px}
+.hd{display:flex;align-items:center;gap:8px}.hd .bar{flex:1}
+.fb{min-height:24px;margin:6px 0;font-weight:600}
+.big{text-align:center;padding:24px 0}.big .n{font-size:52px;font-weight:800}
+.cp{stroke:var(--card);stroke-width:.7px;vector-effect:non-scaling-stroke}
+</style></head><body><div class="w" id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.17/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.min.js"></script>
+<script>
+const RAW=`Россия;Е;57;45
+Исландия;Е;65;-19
+Норвегия;Е;62;9
+Швеция;Е;62;16
+Финляндия;Е;64;27
+Великобритания|Англия;Е;54;-2
+Ирландия;Е;53;-8
+Франция;Е;46;2
+Испания;Е;40;-4
+Португалия;Е;39.5;-8
+Германия;Е;51;10
+Италия;Е;42.5;12.5
+Польша;Е;52;19
+Украина;Е;49;32
+Беларусь|Белоруссия;Е;53.5;28
+Румыния;Е;46;25
+Греция;Е;39;22
+Нидерланды|Голландия;Е;52;5
+Швейцария;Е;46.8;8
+Австрия;Е;47.5;14
+Чехия;Е;49.8;15.5
+Венгрия;Е;47;19
+Болгария;Е;42.7;25
+Сербия;Е;44;21
+Литва;Е;55.3;24
+Латвия;Е;57;25
+Эстония;Е;58.7;25.5
+Дания;Е;56;9.5
+Бельгия;Е;50.6;4.6
+Хорватия;Е;45.2;15.5
+Армения;А;40.2;45
+Грузия;А;42;43.5
+Азербайджан;А;40.4;47.7
+Турция;А;39;35
+Казахстан;А;48;67
+Узбекистан;А;41.5;64
+Туркменистан;А;39;59
+Киргизия|Кыргызстан;А;41.5;74.5
+Таджикистан;А;38.8;71
+Афганистан;А;33.9;67.7
+Иран;А;32;53
+Ирак;А;33;43.7
+Сирия;А;35;38
+Саудовская Аравия;А;24;45
+Йемен;А;15.5;48
+Оман;А;21;57
+ОАЭ|Эмираты;А;24;54
+Израиль;А;31;35
+Иордания;А;31;36.5
+Пакистан;А;30;70
+Индия;А;22;79
+Непал;А;28.3;84
+Бангладеш;А;24;90
+Шри-Ланка;А;7.8;80.7
+Китай;А;35;103
+Монголия;А;46.8;103
+Япония;А;36;138
+Южная Корея;А;36.5;128
+Северная Корея;А;40;127
+Вьетнам;А;15;108
+Таиланд;А;15;101
+Мьянма|Бирма;А;21;96
+Лаос;А;19;102.5
+Камбоджа;А;12.6;105
+Малайзия;А;4;102
+Индонезия;А;-2;115
+Филиппины;А;12;122
+Бутан;А;27.5;90.4
+Катар;А;25.3;51.2
+Кувейт;А;29.3;47.6
+Бахрейн;А;26;50.5
+Ливан;А;33.9;35.9
+Кипр;А;35;33
+Тайвань;А;23.7;121
+Сингапур;А;1.35;103.8
+Бруней;А;4.5;114.7
+Восточный Тимор;А;-8.8;125.7
+Мальдивы;А;3.2;73.2
+Словакия;Е;48.7;19.5
+Словения;Е;46.1;14.8
+Босния и Герцеговина|Босния;Е;44;17.8
+Албания;Е;41.1;20
+Северная Македония|Македония;Е;41.6;21.7
+Молдова;Е;47;28.5
+Черногория;Е;42.7;19.3
+Люксембург;Е;49.8;6.1
+Либерия;Ф;6.4;-9.4
+Сьерра-Леоне;Ф;8.5;-11.8
+Гвинея;Ф;10.9;-10.9
+Буркина-Фасо;Ф;12.2;-1.6
+Бенин;Ф;9.3;2.3
+Того;Ф;8.6;1
+Центральноафриканская Республика|ЦАР;Ф;6.6;20.9
+Республика Конго|Конго;Ф;-0.7;15.2
+Габон;Ф;-0.8;11.6
+Руанда;Ф;-2;29.9
+Бурунди;Ф;-3.4;29.9
+Малави;Ф;-13.3;34.3
+Южный Судан;Ф;7.3;30
+Эритрея;Ф;15.3;39.8
+Джибути;Ф;11.8;42.6
+Лесото;Ф;-29.6;28.2
+Никарагуа;С;12.9;-85
+Гондурас;С;14.8;-86.6
+Сальвадор;С;13.8;-88.9
+Белиз;С;17.2;-88.7
+Доминиканская Республика|Доминикана;С;18.9;-70.5
+Гаити;С;19;-72.4
+Суринам;Ю;4;-56
+Египет;Ф;26.5;30
+Ливия;Ф;27;17
+Алжир;Ф;28;2.6
+Марокко;Ф;32;-6.5
+Тунис;Ф;34;9
+Мавритания;Ф;20;-10.5
+Мали;Ф;17;-4
+Нигер;Ф;17;9
+Чад;Ф;15;19
+Судан;Ф;15.5;30
+Эфиопия;Ф;9;40
+Сомали;Ф;5;46
+Кения;Ф;0.5;38
+Танзания;Ф;-6.5;35
+Нигерия;Ф;9.5;8
+Гана;Ф;7.9;-1.2
+Сенегал;Ф;14.5;-14.5
+Кот-д’Ивуар|Берег Слоновой Кости;Ф;7.5;-5.5
+Камерун;Ф;5.7;12.7
+ДР Конго|Демократическая Республика Конго;Ф;-2.5;23.5
+Ангола;Ф;-12;17.5
+Замбия;Ф;-14;27.5
+Мозамбик;Ф;-18;35
+Намибия;Ф;-22;17
+Ботсвана;Ф;-22;24
+ЮАР;Ф;-29;24
+Мадагаскар;Ф;-19;46.7
+Уганда;Ф;1.3;32.3
+Зимбабве;Ф;-19;29.8
+Канада;С;58;-100
+США|Соединенные Штаты;С;39;-98
+Мексика;С;23.5;-102
+Гренландия;С;72;-40
+Куба;С;21.7;-79
+Гватемала;С;15.5;-90.3
+Панама;С;8.5;-80
+Коста-Рика;С;10;-84
+Ямайка;С;18.1;-77.3
+Бразилия;Ю;-10;-52
+Аргентина;Ю;-35;-65
+Чили;Ю;-33;-71
+Перу;Ю;-10;-75
+Колумбия;Ю;4;-73
+Венесуэла;Ю;7;-66
+Боливия;Ю;-17;-64.5
+Парагвай;Ю;-23;-58
+Уругвай;Ю;-33;-56
+Эквадор;Ю;-1.5;-78.5
+Гайана;Ю;5;-59
+Австралия;О;-25;134
+Новая Зеландия;О;-41;173
+Папуа — Новая Гвинея|Папуа Новая Гвинея;О;-6.5;144
+Фиджи;О;-17.7;178
+Антарктида;О;-80;0
+Атлантический океан;М;10;-35
+Тихий океан;М;0;-150
+Индийский океан;М;-15;80
+Северный Ледовитый океан;М;82;0
+Южный океан;М;-62;100
+Средиземное море;М;35;18
+Чёрное море;М;43.5;34
+Каспийское море;М;42;50.5
+Красное море;М;20;38
+Балтийское море;М;58;20
+Северное море;М;56;3
+Карибское море;М;15;-75
+Аравийское море;М;15;65
+Берингово море;М;59;-175
+Японское море;М;40;134
+Южно-Китайское море;М;12;114
+Баренцево море;М;74;38
+Охотское море;М;55;150
+Мексиканский залив;М;25;-90
+Персидский залив;М;27;51
+Жёлтое море;М;36;123
+Бенгальский залив;М;15;89
+Карское море;М;75;80
+Море Лаптевых;М;76;125
+Саргассово море;М;28;-60
+Эгейское море;М;38.5;25
+Адриатическое море;М;43;15
+Тасманово море;М;-38;160
+Норвежское море;М;69;3`;
+const D=RAW.split('\n').map(l=>{const[n,r,a,o]=l.split(';'),al=n.split('|');return{n:al[0],al,r,lat:+a,lon:+o}});
+const LAND=[[-168,66,-140,70,-120,70,-95,72,-80,68,-62,60,-55,50,-67,45,-76,35,-81,25,-97,26,-97,19,-88,16,-83,9,-78,8,-86,13,-105,20,-112,30,-118,33,-124,40,-125,49,-135,58,-150,60,-165,60],
+[-78,8,-72,12,-62,10,-50,0,-35,-6,-40,-22,-48,-28,-58,-38,-65,-42,-68,-52,-74,-50,-72,-30,-70,-18,-81,-5,-80,0,-77,4],
+[-55,60,-45,60,-20,70,-20,82,-60,82,-70,76,-55,68],
+[-9,37,-9,43,-2,44,-5,48,3,51,8,54,10,57,12,55,20,55,22,60,30,60,22,65,5,62,15,69,28,71,40,67,60,69,80,73,105,77,140,72,170,70,180,66,160,60,155,58,140,55,135,45,128,40,126,35,121,32,122,40,118,38,121,30,110,20,106,10,100,13,105,9,100,2,98,10,94,17,88,22,80,15,77,8,73,18,67,25,57,25,59,22,52,16,43,12,39,21,35,28,34,31,36,36,28,37,26,40,23,37,20,40,19,42,13,45,16,41,18,40,15,38,9,44,3,43,0,39,-6,36],
+[-17,15,-17,21,-10,30,-6,36,10,37,11,33,20,31,32,31,34,28,43,12,51,12,40,-3,40,-15,35,-25,27,-34,18,-34,12,-18,9,-1,9,4,-8,4],
+[114,-22,122,-18,131,-12,142,-11,146,-19,153,-26,150,-37,140,-38,131,-31,115,-34],
+[-180,-72,180,-72,180,-90,-180,-90],
+[-5,50,1,51,0,57,-5,58],[130,32,141,36,142,44,140,41],[172,-35,178,-38,174,-41,167,-46,171,-44],[44,-13,50,-15,47,-25,43,-22],[95,5,105,-5,115,-8,108,-6,98,0],[110,2,118,7,118,0,112,-3]];
+const polysOld=LAND.map(p=>{let s='';for(let i=0;i<p.length;i+=2)s+=(p[i]+180)+','+(90-p[i+1])+' ';return `<polygon points="${s}" fill="var(--land)" stroke="var(--dot)" stroke-width=".25" opacity=".95"/>`}).join('');
+const W=[-180,180,-90,90];
+const C=[{id:'all',t:'Весь мир',e:'⭐',r:'ЕАФСЮО',v:W},{id:'eu',t:'Евразия',e:'🌏',r:'ЕА',v:[-25,150,-12,75]},{id:'e',t:'Европа',e:'🏰',r:'Е',v:[-25,45,34,72]},{id:'a',t:'Азия',e:'🏯',r:'А',v:[25,150,-12,60]},{id:'f',t:'Африка',e:'🌍',r:'Ф',v:[-20,55,-37,38]},{id:'n',t:'Северная Америка',e:'🗽',r:'С',v:[-170,-50,5,80]},{id:'s',t:'Южная Америка',e:'🌎',r:'Ю',v:[-85,-30,-58,14]},{id:'o',t:'Океания и Антарктида',e:'🦘',r:'О',v:W},{id:'w',t:'Океаны и моря',e:'🌊',r:'М',v:W},{id:'c',t:'Стороны света',e:'🧭',r:'',v:W}];
+const SIDES=['Север','Юг','Запад','Восток'];
+const ST=[["Где восходит Солнце?","Восток"],["Где заходит Солнце?","Запад"],["Вы смотрите на север. Что у вас справа?","Восток"],["Вы смотрите на север. Что у вас слева?","Запад"],["Вы смотрите на восток. Что у вас за спиной?","Запад"],["Вы смотрите на юг. Что у вас справа?","Запад"],["Какая сторона света противоположна северу?","Юг"],["Вы смотрите на запад. Что у вас слева?","Юг"],["Вы смотрите на юг. Что у вас слева?","Восток"]];
+let S={st:{},day:'',n:0,xp:0,c:{ok:0,bad:0},mode:'choice'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('geo1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('geo1',JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),app=$('#app');
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const run=d=>(S.st[d.n]||{}).run||0;
+const pool=c=>D.filter(d=>c.r.includes(d.r));
+const nz=s=>s.toLowerCase().replace(/ё/g,'е').replace(/(море|океан|залив)/g,'').replace(/[^а-яa-z]/g,'');
+function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return m[a.length][b.length]}
+const match=(inp,d)=>{const x=nz(inp);return !!x&&d.al.some(n=>{const y=nz(n);return x===y||(y.length>6&&lev(x,y)<=1)})};
+function dir(a,b){const dy=b.lat-a.lat,dx=(b.lon-a.lon)*Math.cos((a.lat+b.lat)*Math.PI/360),ax=Math.abs(dx),ay=Math.abs(dy);if(Math.max(ax,ay)<8||Math.min(ax,ay)*1.8>Math.max(ax,ay))return null;return ax>ay?(dx>0?'Восток':'Запад'):(dy>0?'Север':'Юг')}
+const day=t=>(t||new Date()).toLocaleDateString('sv');
+function tick(){const t=day();if(S.day!==t){S.n=S.day===day(new Date(Date.now()-864e5))?S.n+1:1;S.day=t}}
+function sample(p,n){const un=shuf(p.filter(d=>!S.st[d.n])),le=shuf(p.filter(d=>S.st[d.n]&&run(d)<3)).sort((a,b)=>run(a)-run(b)),ma=shuf(p.filter(d=>run(d)>=3));
+ const rev=Math.min(le.length,un.length?0:n),o=[...un.slice(0,n-rev),...le.slice(0,rev)];
+ for(const d of [...un,...le,...ma]){if(o.length>=n)break;if(!o.includes(d))o.push(d)}
+ return shuf(o)}
+function build(c,items){
+ if(c.id!=='c')return (items||(c.id==='all'?sample(pool(c),30):shuf(pool(c)))).map(d=>({k:S.mode==='find'?'find':'name',d}));
+ const cs=D.filter(d=>'ЕАФСЮ'.includes(d.r)),q=shuf(ST).slice(0,3).map(s=>({k:'st',t:s[0],a:s[1]}));
+ for(let t=0;q.length<10&&t<400;t++){const a=shuf(cs)[0],b=shuf(cs)[0];if(a===b||Math.abs(a.lon-b.lon)>120)continue;const r=dir(a,b);if(r)q.push({k:'dir',A:a,B:b,a:r})}
+ return shuf(q)}
+const ISOM=Object.fromEntries(`Россия:RUS,Исландия:ISL,Норвегия:NOR,Швеция:SWE,Финляндия:FIN,Великобритания:GBR,Ирландия:IRL,Франция:FRA,Испания:ESP,Португалия:PRT,Германия:DEU,Италия:ITA,Польша:POL,Украина:UKR,Беларусь:BLR,Румыния:ROU,Греция:GRC,Нидерланды:NLD,Швейцария:CHE,Австрия:AUT,Чехия:CZE,Венгрия:HUN,Болгария:BGR,Сербия:SRB,Литва:LTU,Латвия:LVA,Эстония:EST,Дания:DNK,Бельгия:BEL,Хорватия:HRV,Армения:ARM,Грузия:GEO,Азербайджан:AZE,Турция:TUR,Казахстан:KAZ,Узбекистан:UZB,Туркменистан:TKM,Киргизия:KGZ,Таджикистан:TJK,Афганистан:AFG,Иран:IRN,Ирак:IRQ,Сирия:SYR,Саудовская Аравия:SAU,Йемен:YEM,Оман:OMN,ОАЭ:ARE,Израиль:ISR,Иордания:JOR,Пакистан:PAK,Индия:IND,Непал:NPL,Бангладеш:BGD,Шри-Ланка:LKA,Китай:CHN,Монголия:MNG,Япония:JPN,Южная Корея:KOR,Северная Корея:PRK,Вьетнам:VNM,Таиланд:THA,Мьянма:MMR,Лаос:LAO,Камбоджа:KHM,Малайзия:MYS,Индонезия:IDN,Филиппины:PHL,Египет:EGY,Ливия:LBY,Алжир:DZA,Марокко:MAR,Тунис:TUN,Мавритания:MRT,Мали:MLI,Нигер:NER,Чад:TCD,Судан:SDN,Эфиопия:ETH,Сомали:SOM,Кения:KEN,Танзания:TZA,Нигерия:NGA,Гана:GHA,Сенегал:SEN,Кот-д’Ивуар:CIV,Камерун:CMR,ДР Конго:COD,Ангола:AGO,Замбия:ZMB,Мозамбик:MOZ,Намибия:NAM,Ботсвана:BWA,ЮАР:ZAF,Мадагаскар:MDG,Уганда:UGA,Зимбабве:ZWE,Канада:CAN,США:USA,Мексика:MEX,Гренландия:GRL,Куба:CUB,Гватемала:GTM,Панама:PAN,Коста-Рика:CRI,Ямайка:JAM,Бразилия:BRA,Аргентина:ARG,Чили:CHL,Перу:PER,Колумбия:COL,Венесуэла:VEN,Боливия:BOL,Парагвай:PRY,Уругвай:URY,Эквадор:ECU,Гайана:GUY,Австралия:AUS,Новая Зеландия:NZL,Папуа — Новая Гвинея:PNG,Фиджи:FJI,Антарктида:ATA,Бутан:BTN,Катар:QAT,Кувейт:KWT,Бахрейн:BHR,Ливан:LBN,Кипр:CYP,Тайвань:TWN,Сингапур:SGP,Бруней:BRN,Восточный Тимор:TLS,Мальдивы:MDV,Словакия:SVK,Словения:SVN,Босния и Герцеговина:BIH,Албания:ALB,Северная Македония:MKD,Молдова:MDA,Черногория:MNE,Люксембург:LUX,Либерия:LBR,Сьерра-Леоне:SLE,Гвинея:GIN,Буркина-Фасо:BFA,Бенин:BEN,Того:TGO,Центральноафриканская Республика:CAF,Республика Конго:COG,Габон:GAB,Руанда:RWA,Бурунди:BDI,Малави:MWI,Южный Судан:SSD,Эритрея:ERI,Джибути:DJI,Лесото:LSO,Никарагуа:NIC,Гондурас:HND,Сальвадор:SLV,Белиз:BLZ,Доминиканская Республика:DOM,Гаити:HTI,Суринам:SUR`.split(',').map(s=>s.split(':')));
+D.forEach(d=>d.iso=ISOM[d.n]);
+let GEO=null;
+function loadGeo(){try{
+ const T=(window.Datamap||window.Datamaps).prototype.worldTopo,tf=T.transform,sc=tf?tf.scale:[1,1],tr=tf?tf.translate:[0,0];
+ const arcs=T.arcs.map(a=>{let x=0,y=0;return a.map(p=>{if(tf){x+=p[0];y+=p[1]}else{x=p[0];y=p[1]}return[x*sc[0]+tr[0],y*sc[1]+tr[1]]})});
+ const ring=r=>{let pts=[];r.forEach(i=>{let a=i<0?arcs[~i].slice().reverse():arcs[i];if(pts.length)a=a.slice(1);pts=pts.concat(a)});return pts};
+ const path=rs=>rs.map(r=>'M'+ring(r).map(p=>(p[0]+180).toFixed(2)+' '+(90-p[1]).toFixed(2)).join('L')+'Z').join('');
+ const out=[];const walk=g=>{if(g.type==='GeometryCollection')g.geometries.forEach(walk);else if(g.type==='Polygon')out.push({id:g.id,d:path(g.arcs)});else if(g.type==='MultiPolygon')out.push({id:g.id,d:g.arcs.map(path).join('')})};
+ Object.values(T.objects).forEach(walk);
+ const ok=arcs.slice(0,50).every(a=>a.every(p=>Math.abs(p[0])<=181&&Math.abs(p[1])<=91));
+ GEO=out.length>50&&ok?out:null}catch(e){GEO=null}}
+function landSVG(o){
+ if(!GEO)return polysOld;
+ const hue=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))%360;return h};
+ return GEO.map(g=>{const on=!o.set||o.set.has(g.id);return `<path class="cp" data-id="${g.id}" d="${g.d}" style="fill:${on?`hsl(${hue(g.id)} 42% var(--L))`:'var(--land);opacity:.55'}"/>`}).join('')+(o.hl||[]).map(([id,col])=>{const g=GEO.find(x=>x.id===id);return g?`<path class="cp" d="${g.d}" style="fill:${col};fill-opacity:.78;pointer-events:none;stroke:var(--ink)"/>`:''}).join('')}
+function mapSVG(v,o={}){
+ const[l0,l1,a0,a1]=v,w=l1-l0,r=w/110,X=d=>d.lon+180,Y=d=>90-d.lat;
+ o.set=(Q&&Q.c&&Q.c.r&&Q.c.r!=='М')?new Set(pool(Q.c).filter(d=>d.iso).map(d=>d.iso)):null;
+ o.hl=[...(o.hot&&o.hot.iso?[[o.hot.iso,'var(--hot)']]:[]),...(o.A&&o.A.iso?[[o.A.iso,'var(--acc)']]:[])];
+ let s=`<svg id="m" viewBox="${l0+180} ${90-a1} ${w} ${a1-a0}" preserveAspectRatio="xMidYMid meet"><rect x="${l0+180}" y="${90-a1}" width="${w}" height="${a1-a0}" fill="var(--sea)"/>${landSVG(o)}`;
+ (o.faint||[]).forEach(d=>s+=`<circle cx="${X(d)}" cy="${Y(d)}" r="${r}" fill="var(--dot)" opacity=".6" style="pointer-events:none"/>`);
+ const sh=d=>GEO&&d.iso&&GEO.some(g=>g.id===d.iso);
+ if(o.A&&!sh(o.A))s+=`<circle cx="${X(o.A)}" cy="${Y(o.A)}" r="${r*1.5}" fill="var(--acc)" stroke="#fff" stroke-width="${r/4}"/>`;
+ if(o.hot){const d=o.hot,h=sh(d);s+=`<circle cx="${X(d)}" cy="${Y(d)}" r="${r*3}" fill="none" stroke="var(--hot)" stroke-width="${h?r/5:r/2}"><animate attributeName="r" values="${h?r*2.5:r*1.5};${h?r*4:r*4.5};${h?r*2.5:r*1.5}" dur="1.3s" repeatCount="indefinite"/></circle>${h?'':`<circle cx="${X(d)}" cy="${Y(d)}" r="${r}" fill="var(--hot)" stroke="#fff" stroke-width="${r/4}"/>`}`}
+ return s+'</svg>'}
+function home(){
+ const wrap=C.map(c=>{let p,txt;if(c.id==='c'){const t=S.c.ok+S.c.bad;p=t?Math.round(100*S.c.ok/t):0;txt=t?`точность ${p}%`:'не начато'}else{const pl=pool(c),m=pl.filter(d=>run(d)>=3).length;p=Math.round(100*m/pl.length);txt=`выучено ${m} из ${pl.length}, новых ${pl.filter(d=>!S.st[d.n]).length}`}
+  return `<button class="cat" onclick="start('${c.id}')"><span class="e">${c.e}</span><b>${c.t}</b><div class="bar"><i style="width:${p}%"></i></div><small>${txt}</small></button>`}).join('');
+ const tot=D.filter(d=>run(d)>=3).length;
+ app.innerHTML=`<h1>🌍 Гео-тренер</h1><div class="top"><div class="chip">🔥 ${S.day===day()||S.day===day(new Date(Date.now()-864e5))?S.n:0}<small>дней подряд</small></div><div class="chip">⭐ ${S.xp}<small>опыта</small></div><div class="chip">✅ ${tot}<small>выучено</small></div></div>
+ <div class="pills">${[['choice','Выбор ответа'],['type','Ввод'],['find','На карте']].map(m=>`<button class="pill ${S.mode===m[0]?'on':''}" onclick="S.mode='${m[0]}';save();home()">${m[1]}</button>`).join('')}</div>
+ <div class="grid">${wrap}</div><p style="color:var(--mut);font-size:13px">Объект считается выученным после 3 верных ответов подряд. ${GEO?'Границы упрощены.':'⚠️ Карта границ не загрузилась (нужен интернет), показана упрощённая.'}</p>`}
+let Q;
+function start(id,items){const c=C.find(x=>x.id===id);Q={c,q:build(c,items),i:0,ok:0,xp:0,run:0,n:0,w:[],rv:!!items};Q.n=Q.q.length;ask()}
+function ask(){
+ if(Q.i>=Q.q.length)return done();
+ const q=Q.q[Q.i],c=Q.c,m=S.mode;Q.d=false;let map,txt,ans='';
+ if(q.k==='name'||q.k==='find'){
+  const d=q.d,faint=q.k==='find'&&(!GEO||c.r==='М')?pool(c):[];
+  map=mapSVG(c.v,{hot:q.k==='find'?null:d,faint});
+  if(q.k==='find'){txt=`Найдите на карте: ${d.n}`;ans='<div class="fb" style="color:var(--mut)">Нажмите на карту рядом с точкой</div>'}
+  else{const t=d.r==='М'?'Что это за водоём?':'Что это за страна?';txt=t;
+   if(m==='type')ans=typeBox();else{const pl=pool(c).length<6?D.filter(x=>'ЕАФСЮО'.includes(x.r)):pool(c);const dist=x=>Math.hypot((x.lon-d.lon)*Math.cos(d.lat*Math.PI/180),x.lat-d.lat);Q.o=shuf([d.n,...shuf(pl.filter(x=>x!==d).sort((a,b)=>dist(a)-dist(b)).slice(0,5)).slice(0,3).map(x=>x.n)]);ans=Q.o.map((o,i)=>`<button class="opt" onclick="pickO(${i})">${o}</button>`).join('')}}
+ }else{
+  if(q.k==='dir'){const v=[Math.max(-180,Math.min(q.A.lon,q.B.lon)-22),Math.min(180,Math.max(q.A.lon,q.B.lon)+22),Math.max(-90,Math.min(q.A.lat,q.B.lat)-15),Math.min(90,Math.max(q.A.lat,q.B.lat)+15)];map=mapSVG(v,{A:q.A,hot:q.B});txt=`<span style="color:var(--acc)">${q.A.n}</span> → <span style="color:var(--hot)">${q.B.n}</span>: в какой стороне находится вторая страна от первой?`}
+  else{map='';txt=q.t}
+  if(m==='type')ans=typeBox();else{Q.o=SIDES;ans=SIDES.map((o,i)=>`<button class="opt" onclick="pickO(${i})">${o}</button>`).join('')}}
+ app.innerHTML=`<div class="hd"><button class="x" onclick="home()">✕</button><div class="bar"><i style="width:${100*Q.i/Q.q.length}%"></i></div><b>${Q.i+1}/${Q.q.length}</b><b>🔥${Q.run}</b></div>
+ ${map?`<div class="mapbox">${map}<div class="rose">↑ С</div></div>`:'<div style="font-size:64px;text-align:center;margin:20px">🧭</div>'}
+ <div class="q">${q.rt?'🔁 ':''}${txt}</div><div id="ans">${ans}</div><div class="fb" id="fb"></div><div id="nx"></div>`;
+ if(q.k==='find')$('#m').onclick=tapMap;
+ const i=$('#in');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter')submit()}}}
+const typeBox=()=>`<input id="in" autocomplete="off" autocapitalize="off" placeholder="Введите ответ"><button class="go" onclick="submit()">Проверить</button>`;
+const corr=q=>q.k==='name'?q.d.n:q.a;
+function pickO(i){if(Q.d)return;const q=Q.q[Q.i],ok=Q.o[i]===corr(q);document.querySelectorAll('.opt').forEach((b,j)=>{if(Q.o[j]===corr(q))b.classList.add('ok');else if(j===i)b.classList.add('bad')});fin(ok)}
+function submit(){if(Q.d)return;const q=Q.q[Q.i],v=$('#in').value;if(!v.trim())return;const ok=q.k==='name'?match(v,q.d):nz(v)[0]===corr(q)[0].toLowerCase();fin(ok);$('#in').disabled=true}
+function tapMap(e){if(Q.d)return;const q=Q.q[Q.i],s=$('#m'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const u=p.matrixTransform(s.getScreenCTM().inverse()),lon=u.x-180,lat=90-u.y;
+ const id=Q.c.r==='М'?null:e.target.dataset&&e.target.dataset.id;
+ const n=id?(pool(Q.c).find(d=>d.iso===id)||{n:'страна не из этого раздела'}):pool(Q.c).map(d=>[Math.hypot((d.lon-lon)*Math.cos(d.lat*Math.PI/180),d.lat-lat),d]).sort((a,b)=>a[0]-b[0])[0][1];
+ const ok=n===q.d;s.outerHTML=mapSVG(Q.c.v,{hot:q.d,faint:(!GEO||Q.c.r==='М')?pool(Q.c):[]});Q.d=0;fin(ok,ok?'':`Вы выбрали: ${n.n}`)}
+function fin(ok,extra){
+ const q=Q.q[Q.i];Q.d=true;tick();
+ if(q.k==='name'||q.k==='find'){const s=S.st[q.d.n]||(S.st[q.d.n]={ok:0,bad:0,run:0});ok?(s.ok++,s.run++):(s.bad++,s.run=0)}else ok?S.c.ok++:S.c.bad++;
+ if(ok){Q.ok++;Q.xp+=10;S.xp+=10;Q.run++}else{Q.run=0;if(q.d&&!Q.w.includes(q.d))Q.w.push(q.d)}
+ let more='';if(q.k==='dir')more=` ${q.B.n} — на ${({Север:'севере',Юг:'юге',Запад:'западе',Восток:'востоке'})[q.a]} от страны ${q.A.n}.`;
+ $('#fb').innerHTML=(ok?'✅ Верно!':`❌ Правильный ответ: ${corr(q)}.`)+more+(extra?` ${extra}`:'');
+ $('#fb').style.color=ok?'var(--ok)':'var(--hot)';
+ $('#nx').innerHTML=`<button class="go" onclick="Q.i++;ask()">Дальше</button>`;save()}
+function done(){app.innerHTML=`<div class="big"><div class="n">${Q.ok}/${Q.n}</div><p>${Q.ok>=.9*Q.n?'Отлично! 🏆':Q.ok>=.6*Q.n?'Хорошо, так держать! 👍':'Повторение — мать учения 💪'}</p><p>+${Q.xp} опыта</p></div>${Q.w.length?`<p>Ошибки: ${Q.w.map(d=>d.n).join(', ')}</p><button class="go" onclick="start('${Q.c.id}',Q.w)">🔁 Повторить ошибки (${Q.w.length})</button>`:''}<button class="${Q.w.length?'opt':'go'}" style="margin-top:10px;text-align:center" onclick="start('${Q.c.id}')">Новый раунд</button><button class="opt" style="margin-top:10px;text-align:center" onclick="home()">В меню</button>`}
+loadGeo();home();
+</script></body></html>
